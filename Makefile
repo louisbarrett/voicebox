@@ -6,7 +6,10 @@ EXECUTABLE := $(BUILD_DIR)/$(APP_NAME)
 
 ICON_MASTER := icon_1024.png
 
-.PHONY: all build bundle run fresh clean sdk-check icon help
+VERSION := $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist 2>/dev/null)
+DMG := build/$(APP_NAME)-$(VERSION).dmg
+
+.PHONY: all build bundle run fresh clean sdk-check icon help dmg release
 
 all: bundle
 
@@ -81,6 +84,40 @@ sdk-check:
 		echo ""; \
 	fi
 
+# Build a distributable .dmg from the assembled .app. We go through
+# scripts/build-app.sh here (rather than reusing the `bundle` target) so
+# the released binary is always a clean, universal, release-configured
+# build with a stable CFBundleVersion stamp.
+dmg:
+	@echo "==> Building universal release bundle for $(APP_NAME) $(VERSION)"
+	@ARCHS="arm64 x86_64" CONFIG=release ./scripts/build-app.sh
+	@APP_BUNDLE="$(PWD)/build/$(APP_NAME).app" ./scripts/make-dmg.sh
+	@echo ""
+	@echo "DMG ready: $(DMG)"
+
+# Convenience target for cutting a GitHub release.
+#
+#   make release VERSION=0.1.0
+#
+# Tags the current HEAD as v<VERSION>, pushes the tag, builds the DMG,
+# and uploads it via `gh release create`. Requires the `gh` CLI to be
+# authenticated (`gh auth status`).
+release: dmg
+	@if [ -z "$(VERSION)" ]; then echo "error: VERSION is empty; set CFBundleShortVersionString in Info.plist or pass VERSION=..." >&2; exit 1; fi
+	@if ! command -v gh >/dev/null 2>&1; then echo "error: gh CLI not installed. https://cli.github.com/" >&2; exit 1; fi
+	@echo "==> Creating GitHub release v$(VERSION)"
+	@if ! git rev-parse "v$(VERSION)" >/dev/null 2>&1; then \
+		git tag -a "v$(VERSION)" -m "voicebox v$(VERSION)"; \
+		git push origin "v$(VERSION)"; \
+	else \
+		echo "    tag v$(VERSION) already exists, skipping create"; \
+	fi
+	@gh release view "v$(VERSION)" >/dev/null 2>&1 \
+		&& gh release upload "v$(VERSION)" "$(DMG)" --clobber \
+		|| gh release create "v$(VERSION)" "$(DMG)" \
+			--title "voicebox v$(VERSION)" \
+			--generate-notes
+
 help:
 	@echo "voicebox build targets:"
 	@echo "  make                    build .app (requires the macOS 26 SDK)"
@@ -89,3 +126,5 @@ help:
 	@echo "  make clean              remove .build/ and .app bundle"
 	@echo "  make icon               regenerate icon_1024.png from 🗣️"
 	@echo "  make sdk-check          verify active SDK supports Apple Speech"
+	@echo "  make dmg                build universal .app + package into $(DMG)"
+	@echo "  make release            tag v\$$VERSION, push, build DMG, upload via gh"

@@ -33,6 +33,22 @@ make sdk-check    # warn if the active SDK is too old
 
 There's no Xcode project file — the `Makefile` drives `swift build` and assembles the `.app` bundle around the resulting executable.
 
+## Download
+
+Prebuilt, signed DMGs are published on the [GitHub Releases page](https://github.com/louisbarrett/voicebox/releases). Mount the `.dmg`, drag **voicebox** to **Applications**, and launch it from there. The DMG contains a universal binary (Apple Silicon + Intel).
+
+Because voicebox is currently distributed with an ad-hoc signature, the first launch will be blocked by Gatekeeper. Right-click the app in `/Applications`, choose **Open**, and confirm the warning — you only need to do this once.
+
+## Cutting a release
+
+```bash
+# bump CFBundleShortVersionString in Info.plist to e.g. 0.2.0
+make dmg                           # -> build/voicebox-0.2.0.dmg
+make release                       # tag, push, build, upload via `gh`
+```
+
+`make release` tags the current HEAD as `v$VERSION`, pushes the tag, builds a universal DMG, and uploads it to a new GitHub Release (or updates an existing one). Requires the [`gh` CLI](https://cli.github.com/) to be authenticated. A tag push also triggers `.github/workflows/release.yml`, which builds and uploads the DMG from CI.
+
 ## First launch
 
 1. macOS will prompt for **Microphone** access — approve.

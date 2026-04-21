@@ -1,0 +1,84 @@
+name: release
+
+# Build and publish a DMG whenever a `v*` tag is pushed.
+#
+# The workflow can also be run manually from the Actions tab with
+# `workflow_dispatch`, which is useful for re-building the DMG for an
+# existing tag without having to delete and re-push it.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to build (e.g. v0.1.0). Must already exist."
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-dmg:
+    # voicebox requires the macOS 26 SDK (SpeechAnalyzer / SpeechTranscriber)
+    # so we need `macos-26` or newer. `macos-latest` currently points at an
+    # older image that does NOT have the Apple Speech frameworks.
+    runs-on: macos-26
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+          fetch-depth: 0
+
+      - name: Select latest Xcode
+        run: |
+          # Pin to whichever Xcode the runner advertises as "latest stable" so
+          # the build uses the newest macOS 26 SDK available on the image.
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)/Contents/Developer"
+          xcrun --show-sdk-version
+          swift --version
+
+      - name: Build universal .app + DMG
+        env:
+          ARCHS: "arm64 x86_64"
+          CONFIG: release
+        run: |
+          set -euxo pipefail
+          ./scripts/build-app.sh
+          # The DMG script reads version from Info.plist inside the app, so we
+          # don't need to pass VERSION explicitly. APP_BUNDLE points at the
+          # universal build artifact rather than the repo-root bundle the
+          # Makefile drops there.
+          APP_BUNDLE="$PWD/build/voicebox.app" ./scripts/make-dmg.sh
+
+      - name: Compute artifact paths
+        id: artifact
+        run: |
+          DMG="$(ls build/voicebox-*.dmg | head -1)"
+          echo "dmg=$DMG" >> "$GITHUB_OUTPUT"
+          echo "name=$(basename "$DMG")" >> "$GITHUB_OUTPUT"
+          shasum -a 256 "$DMG" | tee "$DMG.sha256"
+
+      - name: Upload DMG as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: |
+            build/voicebox-*.dmg
+            build/voicebox-*.dmg.sha256
+
+      - name: Publish GitHub Release
+        # Only run on real tag pushes or manual dispatch for an existing tag.
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: voicebox ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            build/voicebox-*.dmg
+            build/voicebox-*.dmg.sha256
