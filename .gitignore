@@ -1,0 +1,64 @@
+# ---------------------------------------------------------------------------
+# macOS
+# ---------------------------------------------------------------------------
+.DS_Store
+**/.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+.AppleDouble
+.LSOverride
+Icon?
+
+# ---------------------------------------------------------------------------
+# Swift Package Manager
+# ---------------------------------------------------------------------------
+.build/
+.swiftpm/
+Packages/
+# Package.resolved is intentionally tracked so everyone resolves the same
+# dependency graph. Uncomment the line below if you decide otherwise.
+# Package.resolved
+
+# ---------------------------------------------------------------------------
+# voicebox build artifacts
+# ---------------------------------------------------------------------------
+# The Makefile assembles voicebox.app at the repo root; scripts/build-app.sh
+# writes into build/. Both are derived from Sources/ and should never be
+# committed.
+/voicebox.app/
+/build/
+*.app/
+
+# ---------------------------------------------------------------------------
+# Xcode (in case anyone opens Package.swift in Xcode)
+# ---------------------------------------------------------------------------
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+
+# ---------------------------------------------------------------------------
+# Editors / IDEs
+# ---------------------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ---------------------------------------------------------------------------
+# Local tooling / agent state
+# ---------------------------------------------------------------------------
+.claude/
+.cursor/
+
+# ---------------------------------------------------------------------------
+# Logs and crash reports
+# ---------------------------------------------------------------------------
+*.log
+*.ips
+crash/
