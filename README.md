@@ -4,6 +4,8 @@ A native macOS menu-bar app for push-to-talk dictation. Hold a hotkey, speak, re
 
 No Dock icon, no per-app integration. Just a menu-bar icon and a global hotkey. Everything stays on-device.
 
+> **Shout-out:** the original idea for voicebox came from [@sho-luv](https://github.com/sho-luv). Thanks for the nudge that turned into this tool.
+
 ## Features
 
 - **Push-to-talk dictation** into any focused text field via synthesized ⌘V.
@@ -134,3 +136,7 @@ voicebox/
 ## Further reading
 
 - [`project.md`](project.md) — component-by-component architecture and design decisions.
+
+## Credits
+
+- Original idea and inspiration: [@sho-luv](https://github.com/sho-luv). Voicebox exists because Leon suggested it — the whole push-to-talk-anywhere, stay-on-device framing is his.
