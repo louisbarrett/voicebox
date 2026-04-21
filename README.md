@@ -39,7 +39,19 @@ There's no Xcode project file — the `Makefile` drives `swift build` and assemb
 
 Prebuilt, signed DMGs are published on the [GitHub Releases page](https://github.com/louisbarrett/voicebox/releases). Mount the `.dmg`, drag **voicebox** to **Applications**, and launch it from there. The DMG contains a universal binary (Apple Silicon + Intel).
 
-Because voicebox is currently distributed with an ad-hoc signature, the first launch will be blocked by Gatekeeper. Right-click the app in `/Applications`, choose **Open**, and confirm the warning — you only need to do this once.
+Because voicebox is currently distributed with an ad-hoc signature, Gatekeeper will mark the downloaded app with the quarantine ("mark of the web") attribute and refuse to launch it — usually with a *"voicebox is damaged and can't be opened"* dialog. Strip the quarantine attribute once after copying the app to `/Applications`:
+
+```bash
+xattr -d com.apple.quarantine /Applications/voicebox.app
+```
+
+If that reports *"No such xattr"* or the app still refuses to launch, clear the attribute from every file inside the bundle:
+
+```bash
+find /Applications/voicebox.app -print0 | xargs -0 xattr -d com.apple.quarantine 2>/dev/null
+```
+
+After that, launch voicebox normally from `/Applications` or Spotlight. You only need to run this once per downloaded build.
 
 ## Cutting a release
 
